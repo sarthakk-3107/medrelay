@@ -1,0 +1,66 @@
+syntax = "proto3";
+
+package medrelay;
+
+service AIService {
+  rpc TriageSymptoms (TriageRequest) returns (TriageResponse);
+  rpc SummarizeLabResults (SummarizeLabRequest) returns (SummarizeLabResponse);
+  rpc GenerateClinicalNotes (ClinicalNotesRequest) returns (ClinicalNotesResponse);
+}
+
+message TriageRequest {
+  string patient_id = 1;
+  string symptoms = 2;
+  string patient_age = 3;
+  string patient_gender = 4;
+}
+
+message TriageResponse {
+  string urgency = 1;
+  string department = 2;
+  string reasoning = 3;
+  string recommended_doctor = 4;
+  string triage_id = 5;
+}
+
+message SummarizeLabRequest {
+  string patient_id = 1;
+  repeated LabResultEntry results = 2;
+}
+
+message LabResultEntry {
+  string test_name = 1;
+  string result_value = 2;
+  string unit = 3;
+  string reference_range = 4;
+  string status = 5;
+}
+
+message SummarizeLabResponse {
+  string summary = 1;
+  repeated FlaggedResult flagged = 2;
+  string overall_status = 3;
+}
+
+message FlaggedResult {
+  string test_name = 1;
+  string concern = 2;
+  string severity = 3;
+}
+
+message ClinicalNotesRequest {
+  string patient_id = 1;
+  string appointment_id = 2;
+  string doctor_name = 3;
+  string raw_notes = 4;
+  string visit_type = 5;
+}
+
+message ClinicalNotesResponse {
+  string note_id = 1;
+  string subjective = 2;
+  string objective = 3;
+  string assessment = 4;
+  string plan = 5;
+  string full_note = 6;
+}

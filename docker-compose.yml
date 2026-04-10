@@ -1,0 +1,158 @@
+version: "3.9"
+
+services:
+  # ─── Infrastructure ───
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: medrelay
+      POSTGRES_PASSWORD: medrelay_secret
+      POSTGRES_DB: medrelay
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U medrelay"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # ─── Microservices ───
+  patient_records:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: python -m services.patient_records.app.main
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: medrelay
+      DB_PASSWORD: medrelay_secret
+      DB_NAME: medrelay
+      REDIS_HOST: redis
+    ports:
+      - "50051:50051"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: on-failure
+
+  appointments:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: python -m services.appointments.app.main
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: medrelay
+      DB_PASSWORD: medrelay_secret
+      DB_NAME: medrelay
+      REDIS_HOST: redis
+    ports:
+      - "50052:50052"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: on-failure
+
+  lab_results:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: python -m services.lab_results.app.main
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: medrelay
+      DB_PASSWORD: medrelay_secret
+      DB_NAME: medrelay
+      REDIS_HOST: redis
+    ports:
+      - "50053:50053"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: on-failure
+
+  billing:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: python -m services.billing.app.main
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: medrelay
+      DB_PASSWORD: medrelay_secret
+      DB_NAME: medrelay
+      REDIS_HOST: redis
+    ports:
+      - "50054:50054"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: on-failure
+
+  # ─── API Gateway ───
+  gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: uvicorn gateway.app.main:app --host 0.0.0.0 --port 8000 --reload
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: medrelay
+      DB_PASSWORD: medrelay_secret
+      DB_NAME: medrelay
+      REDIS_HOST: redis
+      PATIENT_SERVICE_HOST: patient_records:50051
+      APPOINTMENT_SERVICE_HOST: appointments:50052
+      LAB_RESULT_SERVICE_HOST: lab_results:50053
+      BILLING_SERVICE_HOST: billing:50054
+      AI_SERVICE_HOST: ai_service:50055
+    ports:
+      - "8000:8000"
+    depends_on:
+      - patient_records
+      - appointments
+      - lab_results
+      - billing
+      - ai_service
+    restart: on-failure
+
+  # ─── AI Service ───
+  ai_service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: python -m services.ai_service.app.main
+    environment:
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+    ports:
+      - "50055:50055"
+    restart: on-failure
+
+volumes:
+  pgdata:

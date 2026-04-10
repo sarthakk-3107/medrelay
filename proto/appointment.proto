@@ -1,0 +1,73 @@
+syntax = "proto3";
+
+package medrelay;
+
+service AppointmentService {
+  rpc CreateAppointment (CreateAppointmentRequest) returns (AppointmentResponse);
+  rpc GetAppointment (GetAppointmentRequest) returns (AppointmentResponse);
+  rpc ListAppointments (ListAppointmentsRequest) returns (ListAppointmentsResponse);
+  rpc ReserveSlot (ReserveSlotRequest) returns (ReserveSlotResponse);
+  rpc UnreserveSlot (UnreserveSlotRequest) returns (StatusResponse);
+  rpc ConfirmAppointment (ConfirmAppointmentRequest) returns (AppointmentResponse);
+  rpc CancelAppointment (CancelAppointmentRequest) returns (StatusResponse);
+}
+
+message CreateAppointmentRequest {
+  string patient_id = 1;
+  string doctor_name = 2;
+  string department = 3;
+  string scheduled_at = 4;
+  string reason = 5;
+}
+
+message GetAppointmentRequest {
+  string appointment_id = 1;
+}
+
+message ListAppointmentsRequest {
+  string patient_id = 1;
+  int32 limit = 2;
+}
+
+message AppointmentResponse {
+  string appointment_id = 1;
+  string patient_id = 2;
+  string doctor_name = 3;
+  string department = 4;
+  string scheduled_at = 5;
+  string reason = 6;
+  string status = 7;
+  string created_at = 8;
+}
+
+message ListAppointmentsResponse {
+  repeated AppointmentResponse appointments = 1;
+}
+
+message ReserveSlotRequest {
+  string doctor_name = 1;
+  string scheduled_at = 2;
+}
+
+message ReserveSlotResponse {
+  string reservation_id = 1;
+  bool reserved = 2;
+}
+
+message UnreserveSlotRequest {
+  string reservation_id = 1;
+}
+
+message ConfirmAppointmentRequest {
+  string appointment_id = 1;
+  string reservation_id = 2;
+}
+
+message CancelAppointmentRequest {
+  string appointment_id = 1;
+}
+
+message StatusResponse {
+  bool success = 1;
+  string message = 2;
+}

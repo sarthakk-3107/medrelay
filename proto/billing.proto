@@ -1,0 +1,61 @@
+syntax = "proto3";
+
+package medrelay;
+
+service BillingService {
+  rpc VerifyEligibility (VerifyEligibilityRequest) returns (EligibilityResponse);
+  rpc CreatePreauth (CreatePreauthRequest) returns (PreauthResponse);
+  rpc CancelPreauth (CancelPreauthRequest) returns (BillingStatusResponse);
+  rpc ReleaseHold (ReleaseHoldRequest) returns (BillingStatusResponse);
+  rpc CreateClaim (CreateClaimRequest) returns (ClaimResponse);
+}
+
+message VerifyEligibilityRequest {
+  string patient_id = 1;
+  string insurance_id = 2;
+}
+
+message EligibilityResponse {
+  bool eligible = 1;
+  string insurance_id = 2;
+  string plan_name = 3;
+  string hold_id = 4;
+}
+
+message CreatePreauthRequest {
+  string patient_id = 1;
+  string appointment_id = 2;
+  string insurance_id = 3;
+}
+
+message PreauthResponse {
+  string preauth_id = 1;
+  bool approved = 2;
+  string reason = 3;
+}
+
+message CancelPreauthRequest {
+  string preauth_id = 1;
+}
+
+message ReleaseHoldRequest {
+  string hold_id = 1;
+}
+
+message CreateClaimRequest {
+  string patient_id = 1;
+  string appointment_id = 2;
+  string preauth_id = 3;
+  double amount = 4;
+}
+
+message ClaimResponse {
+  string claim_id = 1;
+  string status = 2;
+  double amount = 3;
+}
+
+message BillingStatusResponse {
+  bool success = 1;
+  string message = 2;
+}
